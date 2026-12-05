@@ -89,7 +89,16 @@ volume = "DAGU"
 size_mib = 192
 loader = "firmware"
 title = "UniXNU"
-kernel_args = ["-v", "serial=3"]
+# No -v and no serial=3. DarwinBoot sets Boot_Video.v_display = 0 for a text console when the
+# command line carries -v, and NativeLegacyDisplay then stays non-primary: isMainDisplay() is
+# false, backboardd never presents, and the display start() refusal stops the original stop()
+# (gts7x found this on v16-v22). This tablet has no serial console at all, so serial=3 only
+# asked DarwinBoot for a UART that does not exist.
+kernel_args = ["kt_fixed_zones=120"]
+# Draw stage bars and panic() straight onto the framebuffer (scripts/patch-xnu-entry-probe.py).
+# With no serial console this is the only channel that shows how far the kernel got, and it
+# does not need a display driver: it writes the buffer the bootloader left scannable.
+panic_screen = true
 # Measured on target 8 GB SKU (22081281AC):
 #   Bank 0: 0x80000000 + 0x3bb00000
 #   Bank 1: 0xc0000000 + 0x1c0000000 (ends at 0x280000000, total span 8 GiB)
