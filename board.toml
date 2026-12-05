@@ -82,10 +82,7 @@ base = 0
 kernel_offset = 0x8000
 tags_offset = 0x1e00000
 
-# Measured on target unit: cont_splash_region@9c000000 (0x02300000)
-[[bootimg.dtb_node]]
-path = "/reserved-memory/cont_splash_region@9c000000"
-reg = [0x0, 0x9c000000, 0x0, 0x02300000]
+# dagu.dtb already carries /reserved-memory/cont_splash_region@9c000000 (0x02300000).
 
 [payload]
 volume = "DAGU"
