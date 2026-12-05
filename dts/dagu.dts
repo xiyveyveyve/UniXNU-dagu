@@ -52,19 +52,21 @@
 	 */
 
 	/*
-	 * DRAM: SKUs exist as 6 GB / 8 GB / 12 GB (Rinko-Studio README).
-	 * The stock dagu overlay/dtsi does not publish a /memory reg. The
-	 * kona SoC DTSI uses a zero placeholder, as does this template.
-	 * SM8250 boards commonly map DRAM from 0x80000000, but the size and
-	 * reserved holes are SKU- and firmware-specific and are not filled
-	 * in here.
-	 * TODO(dagu): measure the target SKU (live /memory, /proc/iomem or
-	 * a dagu firmware DTB) and replace this placeholder. Do not pin a
-	 * single size for all SKUs.
+	 * Measured on target unit (22081281AC, Android 16 live DT + /proc/iomem):
+	 *   qcom,msm-id   = <356 0x20001>  (kona v2.1 / SM8250-AC)
+	 *   qcom,board-id = <51 0>
+	 *   panel         = qcom,mdss_dsi_l81a_42_04_0a_dual_dphy_video
+	 *   touch         = himax,hxcommon (himax-touchscreen + himax-stylus)
+	 *   cont_splash_region@9c000000 = <0x0 0x9c000000 0x0 0x02300000>
 	 */
 	memory@0 {
 		device_type = "memory";
-		reg = <0 0 0 0>;
+		/* 8 GB SKU measured from /sys/firmware/devicetree/base/memory/reg:
+		 *   Bank 0: 0x00000000_80000000 size 0x00000000_3bb00000
+		 *   Bank 1: 0x00000000_c0000000 size 0x00000001_c0000000
+		 */
+		reg = <0x0 0x80000000 0x0 0x3bb00000>,
+		      <0x0 0xc0000000 0x1 0xc0000000>;
 	};
 
 	/*

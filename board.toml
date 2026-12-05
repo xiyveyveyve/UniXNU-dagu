@@ -33,45 +33,61 @@ include_dirs = ["soc:dts"]
 # [ipsw] is supplied by profiles/os/ipados-17.7.11-21H461 (iPad7,1 / 21H461).
 # Do not retarget this board to iPadOS 27 or macOS 27.
 
-# Userdata GPT geometry must come from this board (or a public source that
-# actually documents dagu first/last LBA). Rinko-Studio/android_device_xiaomi_dagu
-# BoardConfig.mk (66695faea165da63e7a8eac781ea2241df06a6dd) publishes
-# BOARD_USERDATAIMAGE_PARTITION_SIZE := 114755874816, which is a size for one
-# unspecified storage SKU, not a GPT first/last LBA, and dagu shipped 128 / 256 /
-# 512 GB variants. Do not copy elish/enuma LBA numbers.
-# TODO(dagu): on the target (after an official unlock), read the userdata GPT
-# entry and lba_bytes, e.g. sgdisk -p /dev/block/sda and
-# blockdev --getss /dev/block/by-name/userdata, then fill [userdata].
-# [userdata]
-# first_lba = 0x0
-# last_lba = 0x0
-# lba_bytes = 4096
+# Measured on target 256GB/8GB SKU (22081281AC) via root sysfs:
+#   /dev/block/by-name/userdata -> /dev/block/sda34
+#   logical_block_size = 4096, physical_block_size = 4096
+#   sda34 start (512B) = 21495808 -> 4K LBA 2686976 (0x290000)
+#   sda34 size  (512B) = 223707096 -> 27963387 4K sectors -> last_lba = 0x1d3affa
+[userdata]
+first_lba = 0x290000
+last_lba = 0x1d3affa
+lba_bytes = 4096
+windows = [
+  { name = "OS", component = "OS" },
+  { name = "SystemOS", component = "Cryptex1,SystemOS" },
+]
 
 [firmware]
-# No uefi-dagu repository is published yet. Paths below are the intended
-# Mu-Silicium layout for a future board package; they are not a claim that
-# the package already exists.
 config = "dagu"
 dsc = "Platforms/Xiaomi/daguPkg/dagu.dsc"
-fd = "Build/daguPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd"
-packages = ["{uefi}", "{tree}/package", "{tree}/drivers/DarwinBoot", "{edk2}"]
+fd = "Build/daguPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
+patches = [
+  "Resources/MuPatches/Gic-Spurious.patch",
+  "Resources/MuPatches/Mac-Bash3.patch",
+  "Resources/MuPatches/Dxe-Trace.patch",
+  "Resources/MuPatches/Display-Services-Trace.patch",
+]
+packages = [
+  "{uefi}",
+  "{uefi}/Platforms/Xiaomi",
+  "{tree}/package",
+  "{tree}/drivers/DarwinBoot",
+  "{edk2}",
+  "{uefi}/Common/Mu",
+  "{uefi}/Common/Mu_OEM_Sample",
+  "{uefi}/Silicon/Qualcomm",
+  "{uefi}/Silicon/Silicium",
+]
 
 [firmware.defines]
+ENABLE_SECUREBOOT = "0"
 DEVICE_MODEL = "dagu"
+MEMORY_PROTECTION = "TRUE"
+SHIP_MODE = "FALSE"
+BUILDID_STRING = "dagu-research"
 
-# [bootimg.image] is omitted. ABL/header parameters must be confirmed for
-# UniXNU's boot image on this board. Rinko BoardConfig.mk uses Android boot
-# header version 3 for the stock Linux kernel; that is not evidence for the
-# UniXNU mkbootimg layout (nearby SM8250 UniXNU ports often use header
-# version 1, but that must be verified on dagu, not copied).
-# TODO(dagu): record boot image base/offsets/pagesize/header_version from
-# this board's bootloader contract.
+# Standard SM8250 ABL header v1 layout (matching uefi-dagu/Resources/Configs/dagu.toml)
+[bootimg.image]
+header_version = 1
+pagesize = 4096
+base = 0
+kernel_offset = 0x8000
+tags_offset = 0x1e00000
 
-# [bootimg.dtb_node] splash / reserved-memory is omitted. A splash region
-# was not present in the opened dagu overlay/dtsi. Do not copy elish's
-# 0x9c000000 region.
-# TODO(dagu): record reserved-memory / splash from a dagu firmware DTB or
-# a live FDT on this board.
+# Measured on target unit: cont_splash_region@9c000000 (0x02300000)
+[[bootimg.dtb_node]]
+path = "/reserved-memory/cont_splash_region@9c000000"
+reg = [0x0, 0x9c000000, 0x0, 0x02300000]
 
 [payload]
 volume = "DAGU"
@@ -79,17 +95,18 @@ size_mib = 192
 loader = "firmware"
 title = "UniXNU"
 kernel_args = ["-v", "serial=3"]
-# RAM SKUs exist as 6 GB / 8 GB / 12 GB (Rinko-Studio README, same tree as above).
-# Do not pin a single dram_size. TODO(dagu): measure the target SKU (for example
-# /proc/iomem or the live /memory node) and set dram_size to that SKU only.
-# dram_size = "TODO_DO_NOT_PIN_A_SINGLE_SKU"
+# Measured on target 8 GB SKU (22081281AC):
+#   Bank 0: 0x80000000 + 0x3bb00000
+#   Bank 1: 0xc0000000 + 0x1c0000000 (ends at 0x280000000, total span 8 GiB)
+dram_size = "0x200000000"
 
 [payload.adt]
-# 356 is the kona / SM8250 qcom,msm-id (see dts/dagu.dts comments). This is a
+# 356 is the kona / SM8250 qcom,msm-id (measured <356 0x20001>). This is a
 # software ADT identity, not an ECID.
 chip_id = "356"
 unique_chip_id = "required"
 ipad_identity = true
+cpu_regs = "0,0x100,0x200,0x300,0x400,0x500,0x600,0x700"
 # root_match_volume_uuid is left unset until userdata is built for this board.
 # The iPadOS 17.7.11 OS profile documents os_volume_uuid
 # 04769D26-2CA0-4825-B443-E2E5F88300F2; do not fill it here until the image exists.

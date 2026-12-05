@@ -40,7 +40,7 @@ jobs:
           submodules: recursive
       - uses: actions/checkout@v4
         with:
-          repository: wayyoungboy/uefi-dagu   # not published yet; create before running this workflow
+          repository: xiyveyveyve/uefi-dagu
           path: uefi-dagu
           submodules: recursive   # the firmware volume builds from the checkout's submodules
       - name: tools
