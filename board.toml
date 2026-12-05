@@ -51,6 +51,7 @@ windows = [
 config = "dagu"
 dsc = "Platforms/Xiaomi/daguPkg/dagu.dsc"
 fd = "Build/daguPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
+preflight = ["scripts/build-dagu-dtb.py"]
 packages = [
   "{uefi}",
   "{uefi}/Platforms/Xiaomi",
@@ -69,6 +70,9 @@ DEVICE_MODEL = "dagu"
 MEMORY_PROTECTION = "TRUE"
 SHIP_MODE = "FALSE"
 BUILDID_STRING = "dagu-research"
+
+[bootimg]
+dtb = "build/dagu/dagu.dtb"
 
 # Standard SM8250 ABL header v1 layout (matching uefi-dagu/Resources/Configs/dagu.toml)
 [bootimg.image]
