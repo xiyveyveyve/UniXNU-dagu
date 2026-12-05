@@ -64,9 +64,10 @@
 		/* 8 GB SKU measured from /sys/firmware/devicetree/base/memory/reg:
 		 *   Bank 0: 0x00000000_80000000 size 0x00000000_3bb00000
 		 *   Bank 1: 0x00000000_c0000000 size 0x00000001_c0000000
+		 * ADT handoff requires one contiguous range spanning 0x80000000..0x280000000 (8 GiB);
+		 * holes and reserved regions are handled by UEFI MemoryMapLib.
 		 */
-		reg = <0x0 0x80000000 0x0 0x3bb00000>,
-		      <0x0 0xc0000000 0x1 0xc0000000>;
+		reg = <0x0 0x80000000 0x2 0x00000000>;
 	};
 
 	/*
