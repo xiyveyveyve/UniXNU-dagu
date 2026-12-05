@@ -51,12 +51,6 @@ windows = [
 config = "dagu"
 dsc = "Platforms/Xiaomi/daguPkg/dagu.dsc"
 fd = "Build/daguPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
-patches = [
-  "Resources/MuPatches/Gic-Spurious.patch",
-  "Resources/MuPatches/Mac-Bash3.patch",
-  "Resources/MuPatches/Dxe-Trace.patch",
-  "Resources/MuPatches/Display-Services-Trace.patch",
-]
 packages = [
   "{uefi}",
   "{uefi}/Platforms/Xiaomi",
