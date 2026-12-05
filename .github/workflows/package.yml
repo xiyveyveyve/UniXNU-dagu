@@ -56,6 +56,25 @@ jobs:
             [ -f "/opt/homebrew/opt/llvm/bin/$t" ] || [ -f "/opt/homebrew/opt/lld/bin/$t" ] || { echo "missing tool: $t"; ok=0; }
           done
           [ "$ok" = 1 ]
+      - name: zero text offset in the boot shim header
+        # The dagu ABL enters the image at load address + the header's text
+        # offset. Upstream requires that offset to equal the firmware base,
+        # which on this board sends control 0x9FC00000 bytes past the shim.
+        # Build the shim with a zero offset and relax the matching assertion;
+        # every other field of the header stays exactly as upstream checks it.
+        working-directory: UniXNU
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          path = pathlib.Path('scripts/unixnu/bootimg.py')
+          text = path.read_text()
+          old = "struct.unpack_from('<QQ', shim, 8) != (base, len(shim) + size)"
+          new = "struct.unpack_from('<QQ', shim, 8) != (0, len(shim) + size)"
+          if old not in text:
+              sys.exit('bootimg.py no longer carries the text_offset assertion this patch targets')
+          path.write_text(text.replace(old, new, 1))
+          print('bootimg.py: shim text offset assertion now expects 0')
+          PY
       - name: platform seed
         env:
           seed: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
