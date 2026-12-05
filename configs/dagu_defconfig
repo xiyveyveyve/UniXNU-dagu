@@ -4,7 +4,16 @@ CONFIG_XNU_SOURCE_CORECRYPTO14=y
 CONFIG_XNU_SOURCE_PTHREAD=y
 CONFIG_XNU_ARM_DT_PLATFORM=y
 CONFIG_XNU_ARMCPU=y
+# SM8250 (kona) implements ARMv8.1 PAN: copyin/copyout must manage it at the exception entry,
+# same as UniXNU-alioth and gts7x.
+CONFIG_XNU_NATIVE_PAN=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# Without this, check_for_panic_log() maps the BCM2837 header's PLATFORM_PANIC_LOG_PADDR
+# 0x3c0fc000, which is unmapped device space on SM8250, and PE_create_console() hangs the boot
+# CPU. gts7x measured exactly this on 2026-10-30: a reset before PE_create_console fired and
+# none after it. With the flag, native-dt-panic-region.patch reads /pram from the ADT; dagu has
+# no such node, so it returns without mapping anything.
+CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_SOURCE_MOCKFS=n
 # CONFIG_XNU_NATIVE_UFS is not set
 # CONFIG_XNU_NATIVE_ADRENO is not set
